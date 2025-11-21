@@ -1,0 +1,65 @@
+name: Build and Release Node.js Binary
+
+on:
+  watch:
+    types: started
+  push:
+    branches:
+      - main
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Generate version
+        id: version
+        run: |
+          if git describe --tags --abbrev=0 2>/dev/null; then
+            TAG=$(git describe --tags --abbrev=0)
+            COMMITS_SINCE_TAG=$(git rev-list ${TAG}..HEAD --count)
+            if [ "$COMMITS_SINCE_TAG" -ne "0" ]; then
+              VERSION=$(echo $TAG | awk -F. -v OFS=. '{$NF = $NF + 1 ; print}')
+            else
+              VERSION=$TAG
+            fi
+          else
+            VERSION="v1.0.0"
+          fi
+          echo "VERSION=$VERSION" >> $GITHUB_ENV
+          echo "Version: $VERSION"
+
+      - name: Build binaries (x64 + arm64)
+        run: |
+          npm install -g pkg
+          mkdir -p dist
+          pkg . --targets node18-linux-x64 --output dist/jsb-linux-x64
+          pkg . --targets node18-linux-arm64 --output dist/jsb-linux-arm64
+
+      - name: Delete existing 'latest' release (if exists)
+        run: |
+          gh release view latest >/dev/null 2>&1 && gh release delete latest -y || echo "No existing release to delete"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Create new 'latest' release
+        run: |
+          gh release create latest \
+            dist/jsb-linux-x64 \
+            dist/jsb-linux-arm64 \
+            --title "jsb $VERSION" \
+            --notes "Auto-built release for x64 and arm64"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VERSION: ${{ env.VERSION }}
