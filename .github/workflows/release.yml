@@ -1,3 +1,4 @@
+
 name: Build and Release Node.js Binary
 
 on:
@@ -44,8 +45,8 @@ jobs:
         run: |
           npm install -g pkg
           mkdir -p dist
-          pkg . --targets node18-linux-x64 --output dist/jsb-linux-x64
-          pkg . --targets node18-linux-arm64 --output dist/jsb-linux-arm64
+          pkg . --targets node18-linux-x64 --output dist/mcplayer-linux-x64
+          pkg . --targets node18-linux-arm64 --output dist/mcplayer-linux-arm64
 
       - name: Delete existing 'latest' release (if exists)
         run: |
@@ -56,9 +57,9 @@ jobs:
       - name: Create new 'latest' release
         run: |
           gh release create latest \
-            dist/jsb-linux-x64 \
-            dist/jsb-linux-arm64 \
-            --title "jsb $VERSION" \
+            dist/mcplayer-linux-x64 \
+            dist/mcplayer-linux-arm64 \
+            --title "mcplayer $VERSION" \
             --notes "Auto-built release for x64 and arm64"
         env:
           GITHUB_TOKEN: ${{ github.token }}
